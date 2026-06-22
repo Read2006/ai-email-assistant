@@ -1,29 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import { mockDb, EmailDraft } from "@/lib/db";
 import { Send, Edit3, CheckCircle, UserPlus } from "lucide-react";
 
+interface EmailDraft {
+  id: string;
+  leadName: string;
+  company: string;
+  subject: string;
+  body: string;
+  status: 'pending' | 'sent';
+}
+
+const initialLeads: EmailDraft[] = [
+  {
+    id: "1",
+    leadName: "Sarah Connor",
+    company: "Cyberdyne Systems",
+    subject: "Enhancing your security protocols",
+    body: "Hi Sarah,\n\nI noticed Cyberdyne is scaling up its network infrastructure. Our AI-driven security tools can help prevent unauthorized access.\n\nWould you be open to a quick chat next week?",
+    status: "pending",
+  }
+];
+
 export default function Dashboard() {
-  const [drafts, setDrafts] = useState<EmailDraft[]>(mockDb.drafts);
+  const [drafts, setDrafts] = useState<EmailDraft[]>(initialLeads);
   const [selectedDraft, setSelectedDraft] = useState<EmailDraft | null>(null);
   const [isSimulatingLead, setIsSimulatingLead] = useState(false);
 
   const simulateNewLead = async () => {
     setIsSimulatingLead(true);
-    const res = await fetch("/api/webhook", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        leadName: "Oliver Queen",
-        company: "Queen Industries",
-        painPoint: "Inventory management tracking discrepancies",
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setDrafts([...mockDb.drafts]);
-      setSelectedDraft(data.draft);
+    try {
+      const res = await fetch("/api/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          leadName: "Oliver Queen",
+          company: "Queen Industries",
+          painPoint: "Inventory management tracking discrepancies",
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDrafts(prev => [...prev, data.draft]);
+        setSelectedDraft(data.draft);
+      }
+    } catch (err) {
+      console.error(err);
     }
     setIsSimulatingLead(false);
   };
@@ -42,7 +65,7 @@ export default function Dashboard() {
     });
 
     if (res.ok) {
-      setDrafts(mockDb.drafts.map(d => d.id === selectedDraft.id ? { ...d, status: 'sent' } : d));
+      setDrafts(prev => prev.map(d => d.id === selectedDraft.id ? { ...d, status: 'sent' as const, subject: selectedDraft.subject, body: selectedDraft.body } : d));
       setSelectedDraft(null);
     }
   };

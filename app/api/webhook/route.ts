@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { mockDb } from '@/lib/db';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -27,8 +26,6 @@ export async function POST(req: Request) {
       body: aiBody,
       status: "pending" as const,
     };
-
-    mockDb.drafts.push(newDraft);
 
     return NextResponse.json({ success: true, draft: newDraft });
   } catch (error) {
